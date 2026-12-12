@@ -1,0 +1,131 @@
+<!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Dreieckslabor · Mathematik 7</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f6ef;color:#143f39;font:16px/1.5 system-ui,sans-serif}header,nav,.row,footer{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{justify-content:space-between;padding:18px 5%;background:#fff;border-bottom:1px solid #dde4de}strong{font-size:21px;letter-spacing:-.8px}strong i{display:inline-block;background:#ff7849;clip-path:polygon(0 100%,60% 0,100% 100%);width:29px;height:26px;margin-right:9px;vertical-align:bottom}button,input{font:inherit;border:1px solid #cedbd5;border-radius:12px;padding:11px 16px;color:inherit;background:white;font-weight:600;cursor:pointer}button:hover{background:#e2f5eb}button.on,.go{background:#114b42;color:white;border-color:#114b42}button:disabled{opacity:.45;cursor:default}nav{background:#eff3ef;padding:4px;border-radius:14px}nav button{background:none;border:none;padding:9px 18px}main{max-width:1260px;margin:auto;padding:38px 4%}small{font-size:12px;font-weight:750;letter-spacing:1.6px;text-transform:uppercase;color:#43766a}h1{font-size:clamp(34px,4vw,56px);line-height:1.1;letter-spacing:-2px;margin:9px 0 24px}h2{line-height:1.25;letter-spacing:-.7px;margin:14px 0}section{display:grid;grid-template-columns:1.75fr 1fr;gap:22px;margin-top:20px}article,aside,dialog{background:white;border:1px solid #dce5df;border-radius:24px;padding:26px;box-shadow:0 6px 20px #163a3006}article{padding:0;overflow:hidden;align-self:start}aside{min-width:0}footer{justify-content:space-between;padding:16px 20px;font-size:14px}svg{display:block;width:100%;background-color:#edf6f1;background-image:radial-gradient(#b3cfc5 1px,transparent 1px);background-size:18px 18px;touch-action:none}svg text{font:600 19px system-ui;paint-order:stroke;stroke:#edf6f1;stroke-width:6px;fill:#123e36}svg circle[tabindex]{cursor:grab}label{display:block;margin:15px 0;font-weight:600}input[type=range]{width:100%;accent-color:#147d69;padding:0;display:block;margin-top:10px}p{margin:12px 0 18px}.note{background:#fff0df;padding:14px;border-radius:14px;margin:16px 0;font-size:15px}.good{background:#d9f6e5}.choice{width:100%;text-align:left;margin:5px 0}dialog{color:inherit;width:min(420px,95vw)}dialog::backdrop{background:#092d29aa}input:not([type=range]){width:100%;margin-bottom:10px}details{margin-top:22px;cursor:pointer}summary{font-weight:650}output{float:right;color:#137264}a{color:inherit}@media(max-width:850px){section{grid-template-columns:1fr}nav{order:3;width:100%;justify-content:center}nav button{padding:9px 12px}main{padding-top:23px}aside{padding:20px}button{padding:10px 12px}strong{font-size:18px}}
+</style>
+<header><strong><i></i>Dreieckslabor</strong><nav id="tabs"></nav><button id="account" onclick="login.showModal()">PIN-Login</button></header>
+<main><small>Mathematik &nbsp; / &nbsp; Klasse 7 &nbsp; · &nbsp; Bayern</small><h1 id="title"></h1><div id="types" class="row"></div><section><article><svg id="board" viewBox="0 0 640 430" aria-label="Planfigur und Konstruktion"></svg><footer id="tools"></footer></article><aside id="panel"></aside></section>
+<details><summary>Grundwissen &amp; Zeichnen auf Papier</summary><p>Skizziere zuerst eine Planfigur und markiere die Angaben. Gegenüber A liegt a, gegenüber B liegt b und gegenüber C liegt c. Die Winkel bei A, B und C heißen α, β und γ. Zusammen ergeben sie 180°. Ein Kreis um A zeigt alle Punkte mit demselben Abstand von A.</p><p>Nutze Lineal, Zirkel und Geodreieck. Zeichne die Grundseite in Originalgröße. Übertrage die Schritte vom Bildschirm aufs Papier und beschrifte die Eckpunkte. Miss die gegebenen Größen zur Kontrolle nach. Der Bildschirm zeigt eine verkleinerte oder vergrößerte Zeichnung.</p><p>Deckungsgleiche Dreiecke heißen kongruent. Auch die Spiegelung an AB zählt als dieselbe Form. Hier zeichnen wir oberhalb von AB.</p><a href="https://www.lehrplanplus.bayern.de/fachlehrplan/gymnasium/7/mathematik">LehrplanPLUS · Gymnasium Bayern · M7 5</a></details></main>
+<dialog id="login"><form id="form"><small>Mein Lernstand</small><h2 id="who">Mit PIN anmelden</h2><div id="fields"><input id="pin" type="password" inputmode="numeric" pattern="[0-9]{6}|[0-9]{14}" maxlength="14" placeholder="6-stellige PIN" required aria-label="PIN"><button class="go">Anmelden</button></div><p id="info"></p><button type="button" id="logout" onclick="location.reload()">Abmelden</button> <button type="button" onclick="login.close()">Schließen</button></form></dialog>
+<script>
+const $=id=>document.getElementById(id), modes=['Entdecken','Training','Test'], names=['SSS','SWS','WSW','SsW','Höhe'], defaults=[[6,5,4],[6,5,55],[6,55,45],[5,7,48],[6,5,3]], labels=[['c','b','a'],['c','b','α'],['c','α','β'],['c','a','α'],['c','b','h꜀']], rad=Math.PI/180
+let mode=0,k=0,v,step,quiz=[],idx=0,score=0,answered=false,guest=true,online=false,key='',historyList=[],origin,scale,drag=false
+const fmt=n=>String(Math.round(n*10)/10).replace('.',','),unit=i=>'αβ'.includes(labels[k][i])?'°':' cm',given=()=>v.map((n,i)=>labels[k][i]+' = '+fmt(n)+unit(i)).join(' · ')
+function geometry(){
+ let [c,b,a]=v,x,y,other
+ if(!k){x=(b*b+c*c-a*a)/(2*c);y=Math.sqrt(b*b-x*x)}
+ if(k===1){x=b*Math.cos(a*rad);y=b*Math.sin(a*rad)}
+ if(k===2&&b+a<180){let d=c*Math.sin(a*rad)/Math.sin((a+b)*rad);x=d*Math.cos(b*rad);y=d*Math.sin(b*rad)}
+ if(k===3){let t=c*Math.cos(a*rad),r=b*b-(c*Math.sin(a*rad))**2,d=t+Math.sqrt(Math.max(0,r));if(r>=-1e-9&&d>1e-8){x=d*Math.cos(a*rad);y=d*Math.sin(a*rad);if(t-Math.sqrt(Math.max(0,r))>1e-7&&r>1e-9)other=[(2*t-d)*Math.cos(a*rad),(2*t-d)*Math.sin(a*rad)]}}
+ if(k===4){x=Math.sqrt(b*b-a*a);y=a;if(x>0)other=[-x,y]}
+ return {x,y,other,ok:Number.isFinite(x)&&y>1e-6}
+}
+function draw(){
+ let [c,b,a]=v,{x,y,other,ok}=geometry(),show=step>=3&&ok,left=Math.min(0,show?x:0,show&&other?other[0]:0),right=Math.max(c,show?x:0)
+ scale=Math.min(65,480/(right-left),290/Math.max(4,show?y:0));origin=320-(left+right)*scale/2
+ let A=[origin,350],B=[origin+c*scale,350],P=(x,y)=>[origin+x*scale,350-y*scale],C=P(x,y),green='#087966',orange='#de5726',s=''
+ function line(p,q,d=false){s+='<line x1="'+p[0]+'" y1="'+p[1]+'" x2="'+q[0]+'" y2="'+q[1]+'" stroke="'+(d?orange:green)+'" stroke-width="'+(d?2:4)+'" '+(d?'stroke-dasharray="7 6"':'')+'/>'}
+ function txt([x,y],t){s+='<text x="'+x+'" y="'+y+'" text-anchor="middle">'+t+'</text>'}
+ function dot([x,y],t,m=false){s+='<circle cx="'+x+'" cy="'+y+'" r="'+(m?11:6)+'" fill="'+(m?orange:green)+'" stroke="white" stroke-width="3" '+(m?'tabindex="0" aria-label="C verschieben" id="handle"':'')+'/>';txt([x,y-19],t)}
+ function arc(p,r){s+='<circle cx="'+p[0]+'" cy="350" r="'+r*scale+'" stroke="'+orange+'" fill="none" stroke-width="2" stroke-dasharray="7 6"/>'}
+ function ray(p,d){line(p,[p[0]+1400*Math.cos(d*rad),350-1400*Math.sin(d*rad)],true)}
+ if(step>=1){if(k===0)arc(A,b);else if(k===4)line([0,350-a*scale],[640,350-a*scale],true);else ray(A,k===2?b:a)}
+ if(step>=2){if(!k)arc(B,a);else if(k===2)ray(B,180-a);else arc(k===3?B:A,b)}
+ function angle(p,d,flip,label){
+ let sign=flip?-1:1,t=d*rad
+ s+='<path d="M '+p[0]+' 350 l '+sign*38+' 0 A 38 38 0 0 '+(flip?1:0)+' '+(p[0]+sign*38*Math.cos(t))+' '+(350-38*Math.sin(t))+' Z" fill="#ffb25d" opacity=".55"/>'
+ txt([p[0]+sign*58*Math.cos(t/2),355-58*Math.sin(t/2)],label)
+ }
+ if(step>=1&&k>0&&k<4)angle(A,k===2?b:a,false,'α')
+ if(step>=2&&k===2)angle(B,a,true,'β')
+ if(show){
+ s+='<polygon points="'+[A,B,C].join(' ')+'" fill="#19b997" opacity=".16"/>'
+ if(other){let D=P(...other);line(A,D,true);line(B,D,true);dot(D,'C′')}
+ if(k===4){line(C,[C[0],350],true);txt([C[0]+22,(C[1]+350)/2],'h꜀')}
+ line(A,C);line(B,C);txt([(A[0]+C[0])/2-19,(350+C[1])/2],'b');txt([(B[0]+C[0])/2+19,(350+C[1])/2],'a')
+ dot(C,'C',!mode&&!k)
+ }
+ line(A,B);dot(A,'A');dot(B,'B');txt([320+(A[0]+B[0]-640)/2,386],'c = '+fmt(c)+' cm')
+ $('board').innerHTML=s
+}
+function lesson(reset=true){
+ if(reset){v=defaults[k].slice();step=3}
+ $('types').innerHTML=names.map((n,i)=>'<button class="'+(k===i?'on':'')+'" onclick="k='+i+';lesson()">'+n+'</button>').join('')
+ $('panel').innerHTML='<small>Konstruktion · 0'+(k+1)+'</small><h2>'+['Drei Seiten','Zwei Seiten und ihr Zwischenwinkel','Eine Seite und zwei anliegende Winkel','Winkel gegenüber der längeren Seite','Eine Höhe als Angabe'][k]+'</h2>'+v.map((n,i)=>'<label>'+labels[k][i]+'<output id="out'+i+'"></output><input type="range" min="'+(unit(i)==='°'?20:2)+'" max="'+(unit(i)==='°'?125:9)+'" step="'+(unit(i)==='°'?1:0.1)+'" value="'+n+'" oninput="v['+i+']=+this.value;step=3;update()"></label>').join('')+'<div class="note" id="status" aria-live="polite"></div><button onclick="lesson()">Zurücksetzen</button> <button class="go" onclick="start(1)">Üben →</button>'
+ update()
+}
+function update(){
+ v.forEach((n,i)=>$('out'+i).textContent=fmt(n)+unit(i))
+ let {ok,other}=geometry(),steps=['Zeichne AB mit der Länge c.',['Zeichne um A einen Kreis mit Radius b.','Trage α bei A an.','Trage α bei A an.','Trage α bei A an.','Zeichne im Abstand h꜀ eine Parallele zu AB.'][k],['Zeichne um B einen Kreis mit Radius a.','Zeichne um A einen Kreis mit Radius b.','Trage β bei B an. Beginne dabei auf dem Strahl von B nach A.','Zeichne um B einen Kreis mit Radius a.','Zeichne um A einen Kreis mit Radius b.'][k],!ok?['Kein Dreieck. Die beiden kürzeren Seiten müssen zusammen länger sein als die längste.','','Kein Dreieck. α + β muss kleiner als 180° sein.','Kein Dreieck. Der Kreis trifft den Strahl nicht außerhalb von A.','Kein Dreieck. Die Höhe übersteigt b.'][k]:other?'Zwei Lösungen! Verbinde C oder C′ mit A und B. '+(k===3?'Hier ist a kleiner als c. Der Kongruenzsatz SsW greift nicht.':'Beide Punkte haben dieselbe Höhe.'):'Verbinde den Schnittpunkt C mit A und B. Das Dreieck ist bis auf Spiegelung eindeutig. '+(!k?'Ziehe C, um die Seiten zu verändern.':k===3&&v[1]<=v[0]?'Hier liegt ein Sonderfall vor.':'')]
+ $('status').textContent=(step+1)+'/4 · '+steps[step]
+ $('tools').innerHTML='<button onclick="step=0;update()">↺ Von vorn</button><button '+(!step?'disabled':'')+' onclick="step--;update()">←</button><button class="go" onclick="'+(step===3?'start(1)':'step++;update()')+'">'+(step===3?'Training':'Weiter')+' →</button>'
+ draw()
+}
+$('board').onpointerdown=e=>{if(e.target.id==='handle'){drag=true;$('board').setPointerCapture(e.pointerId)}}
+$('board').onlostpointercapture=()=>drag=false
+$('board').onpointermove=e=>{if(!drag)return;let p=new DOMPoint(e.clientX,e.clientY).matrixTransform($('board').getScreenCTM().inverse()),x=(p.x-origin)/scale,y=(350-p.y)/scale,b=Math.hypot(x,y),a=Math.hypot(x-v[0],y);if(y>.6&&y<4.45&&x>0&&x<v[0]&&Math.min(a,b)>=2&&Math.max(a,b)<=9){v=[v[0],b,a];lesson(false)}}
+const bank=[
+[0,0,'Welcher Kongruenzsatz passt?','SSS|SWS|WSW','Alle drei Seitenlängen sind gegeben.'],
+[0,1,'Wo stichst du für die Seite a ein?','Bei B|Bei A|In der Mitte von AB','a verbindet B mit C. Der Zirkel braucht also den Mittelpunkt B.'],
+[1,0,'Wie beginnst du nach AB?','α bei A antragen|α bei B antragen|b bei B abtragen','α liegt bei A zwischen c und b.'],
+[1,1,'Wie findest du C auf dem Strahl?','Kreis um A mit Radius b|Kreis um B mit Radius b|Kreis um A mit Radius c','AC hat die Länge b.'],
+[2,0,'Wie groß ist γ?','80°|100°|90°','180° − 55° − 45° = 80°.'],
+[2,1,'Welcher Schritt fehlt für C?','β bei B antragen|β bei A antragen|Parallele zu AB zeichnen','Der zweite Strahl beginnt in B und schneidet den ersten in C.'],
+[3,0,'Warum ist das Dreieck eindeutig?','α liegt der längeren Seite a gegenüber.|Zwei Seiten reichen immer.|α liegt zwischen a und c.','a > c und α liegt gegenüber von a. Damit gilt SsW.'],
+[4,0,'Wo liegen alle Punkte mit dieser Höhe oberhalb von AB?','Auf einer Parallelen zu AB|Auf einem Kreis um B|Auf der Mittelsenkrechten von AB','Die Höhe ist der senkrechte Abstand zur Geraden AB.'],
+[0,0,'Ist dieses Dreieck möglich?','Nein|Ja, genau eine Form|Ja, zwei Formen','3 + 4 < 8. Die Kreise erreichen einander nicht.',[8,3,4]],
+[3,2,'Wie viele verschiedene Dreiecke entstehen?','Zwei|Eines|Keines','Der Kreis trifft den Strahl zweimal. Der gegebene Winkel liegt der kürzeren Seite gegenüber.',[6,4,30]],
+[4,2,'Wie viele Lagen für C siehst du oberhalb von AB?','Zwei|Eine|Keine','Die Parallele schneidet den Kreis zweimal. Ein Höhenfuß darf außerhalb der Seite liegen.'],
+[2,0,'Welcher Kongruenzsatz passt?','WSW|SSS|SsW','c liegt zwischen den beiden gegebenen Winkeln.']]
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+let answers=[],orders=[],attempt,person
+function start(m){
+ if(mode===2&&idx<quiz.length&&!confirm('Test abbrechen? Die bisherigen Antworten gehen verloren.'))return
+ mode=m; $('tabs').innerHTML=modes.map((n,i)=>'<button class="'+(m===i?'on':'')+'" onclick="start('+i+')">'+n+'</button>').join('')
+ $('title').textContent=['Dreiecke konstruieren','Schritt für Schritt','Wissenstest'][m]
+ if(!m){lesson();return}
+ idx=score=0;answers=[];attempt=crypto.randomUUID?.()||String(Math.random());quiz=m===1?bank.map((_,i)=>i):shuffle(bank.map((_,i)=>i));orders=quiz.map(()=>shuffle([0,1,2]))
+ if(m===2&&guest){$('info').textContent='Für gespeicherte Ergebnisse bitte vor dem Test anmelden. Ohne Anmeldung ist es ein Probetest.';login.showModal()}
+ question()
+}
+function question(){
+ answered=false
+ let q=bank[quiz[idx]];k=q[0];v=q[5]||defaults[k];step=q[1];draw()
+ $('types').textContent='Aufgabe '+(idx+1)+' von '+quiz.length+(mode===2&&guest?' · Probetest ohne Speicherung':'')
+ $('tools').textContent=given()
+ $('panel').innerHTML='<small>'+ (mode===1?'Training · '+score+' richtig':'Test · eine Antwort wählen')+'</small><h2>'+q[2]+'</h2>'+orders[idx].map(i=>'<button class="choice" onclick="answer('+i+',this)">'+q[3].split('|')[i]+'</button>').join('')+'<div id="feedback" aria-live="polite"></div>'
+}
+function answer(i,el){
+ if(answered)return;answered=true;answers.push([quiz[idx],i]);score+=+(i===0)
+ document.querySelectorAll('.choice').forEach(b=>b.disabled=true);el.classList.add('on')
+ if(mode===1){step=3;draw()}
+ $('feedback').innerHTML=(mode===1?'<div class="note '+(!i?'good':'')+'">'+(!i?'Richtig! ':'Noch nicht. ')+bank[quiz[idx]][4]+'</div>':'')+'<button class="go" onclick="++idx===quiz.length?finish():question()">'+(idx===quiz.length-1?'Auswerten':'Weiter →')+'</button>'
+}
+async function api(action,data={}){
+ let r=await fetch('/api/'+action,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+key},body:JSON.stringify(data)})
+ if(!r.ok)throw Error(r.status===429?'Zu viele Versuche. Bitte später erneut versuchen.':'PIN oder Sitzung ungültig.')
+ return r.json()
+}
+async function finish(){
+ $('types').textContent='Auswertung';step=3;draw();$('tools').textContent='Letzte Aufgabe · '+given()
+ $('panel').innerHTML='<small>'+modes[mode]+'</small><h2>'+score+' von '+quiz.length+' richtig</h2><p id="saved"></p>'+answers.map(([n,i])=>'<details><summary>'+(i?'✗ ':'✓ ')+bank[n][2]+'</summary>Deine Antwort: '+bank[n][3].split('|')[i]+'<p>'+bank[n][4]+'</p></details>').join('')+'<br><button class="go" onclick="start(1)">Noch einmal üben</button>'
+ if(mode===2&&!guest){let node=$('saved');node.textContent='Speichert …';try{await api('save',{answers,attempt});node.textContent='Ergebnis gespeichert.'}catch{node.innerHTML='Nicht gespeichert. <button onclick="finish()">Erneut versuchen</button>'}}
+ else $('saved').textContent='Dieser Durchgang wird nicht gespeichert.'
+}
+$('form').onsubmit=async e=>{
+ e.preventDefault()
+ try{
+ let r=await api('login',{pin:$('pin').value});key=r.token;$('pin').value=''
+ if(r.rows){login.close();document.querySelector('nav').remove();$('account').onclick=()=>location.reload();$('account').textContent='Abmelden'
+ document.querySelector('main').innerHTML='<small>Klasse 7 · Lehrkraft</small><h1>Testergebnisse</h1><button onclick="report()">Aktualisieren</button><div id="results"></div>';report(r.rows);return}
+ guest=false;person=r.name;$('account').textContent=person;$('who').textContent='Hallo, '+person+'!';$('fields').hidden=true;$('logout').hidden=false;$('info').textContent='Deine Tests werden für die Lehrkraft gespeichert.';login.close()
+ if(mode===2){idx=score=0;answers=[];attempt=String(Math.random());question()}
+ }catch(err){$('info').textContent=location.protocol==='file:'?'Vorschau ohne Server. Öffne den Klassenlink für die Anmeldung.':err.message}
+}
+function date(t){return new Date(t*1000).toLocaleString('de-DE')}
+async function report(rows){
+ rows=rows||(await api('report')).rows
+ $('results').innerHTML=rows.map(([name,tests])=>'<details open><summary>'+name+' · '+tests.length+' Tests</summary>'+tests.map(([time,points,wrong])=>'<div class="note '+(points===12?'good':'')+'">'+date(time)+' · <b>'+points+'/12</b>'+ (wrong.length?'<br>Üben: '+wrong.map(n=>names[bank[n][0]]+' – '+bank[n][2]).join(' / '):'')+'</div>').join('')+'</details>').join('')
+}
+$('logout').hidden=true;$('info').textContent='Gib die PIN deiner Lehrkraft ein. Tests werden mit deinem Namen gespeichert.'
+start(0)
+</script></html>
